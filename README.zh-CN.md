@@ -42,14 +42,14 @@ struct DataItem {
 // 2. 为你的数据源实现 Producer trait
 struct MyProducer;
 
+#[async_trait]
 impl Producer for MyProducer {
     type Item = DataItem;
 
-    fn run(self, sender: Sender<Self::Item>) {
+    async fn run(self, sender: Sender<Self::Item>) {
         println!("[生产者] 开始生成数据...");
         for i in 0..100 {
-            // Producer 在阻塞线程中运行，使用 `send_blocking`
-            sender.send_blocking(DataItem { id: i })?;
+            sender.send_async(DataItem { id: i })?;
         }
         println!("[生产者] 数据生成完毕。");
         Ok(())

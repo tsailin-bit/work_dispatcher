@@ -18,16 +18,17 @@ struct CsvProducer {
     count: usize,
 }
 
+#[async_trait]
 impl Producer for CsvProducer {
     type Item = CsvRow;
-    fn run(self, sender: Sender<Self::Item>) {
+    async fn run(self, sender: Sender<Self::Item>) {
         info!("[Producer] Starting to generate {} records.", self.count);
         for i in 0..self.count {
             let row = CsvRow {
                 id: i as i32,
                 data: format!("Data for row {}", i),
             };
-            sender.send(row).unwrap();
+            sender.send_async(row).await.unwrap();
         }
     }
 }

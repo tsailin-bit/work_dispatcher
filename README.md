@@ -47,14 +47,14 @@ struct DataItem {
 // 2. Implement the Producer trait for your data source
 struct MyProducer;
 
+#[async_trait]
 impl Producer for MyProducer {
     type Item = DataItem;
 
-    fn run(self, sender: Sender<Self::Item>) {
+    async fn run(self, sender: Sender<Self::Item>) {
         println!("[Producer] Starting to generate items...");
         for i in 0..100 {
-            // Use `send_blocking` as Producer runs in a blocking thread
-            sender.send_blocking(DataItem { id: i })?;
+            sender.send_async(DataItem { id: i })?;
         }
         println!("[Producer] Finished generating items.");
     }

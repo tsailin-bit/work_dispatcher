@@ -18,11 +18,12 @@
 //! use async_trait::async_trait;
 //!
 //! struct MyProducer;
+//! #[async_trait]
 //! impl Producer for MyProducer {
 //!     type Item = MyDataItem;
-//!     fn run(self, sender: Sender<Self::Item>) {
+//!     async fn run(self, sender: Sender<Self::Item>) {
 //!         for i in 0..100 {
-//!             sender.send(MyDataItem(i))?;
+//!             sender.send_async(MyDataItem(i))?;
 //!         }
 //!         Ok(())
 //!     }
@@ -67,11 +68,12 @@ use tracing::{debug, error};
 
 /// `Producer` defines how to generate items for the dispatcher.
 /// It runs in a dedicated blocking thread.
+#[async_trait]
 pub trait Producer {
     type Item: Send;
 
     /// The main loop for the producer. It should send items into the provided channel.
-    fn run(self, sender: Sender<Self::Item>);
+    async fn run(self, sender: Sender<Self::Item>);
 }
 
 /// `Processor` defines the logic for processing a single item.
@@ -136,9 +138,7 @@ where
         let (sender, receiver) = flume::bounded::<P::Item>(self.channel_buffer);
 
         //  Start the Producer Task
-        let producer_handle = tokio::task::spawn_blocking(move || {
-            self.producer.run(sender);
-        });
+        let producer_handle = self.producer.run(sender);
 
         //  Start the Processor (Worker) Tasks
         let mut worker_handles = Vec::with_capacity(self.num_workers);
@@ -157,7 +157,7 @@ where
         }
 
         // Wait for graceful shutdown ---
-        producer_handle.await?;
+        producer_handle.await;
         debug!("Producer has finished successfully.");
 
         // Wait for all workers to finish processing the remaining items in the channel.
